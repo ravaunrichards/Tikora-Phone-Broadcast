@@ -13,6 +13,17 @@ async function authRequest(path,body){
   return data;
 }
 async function refreshSession(){
+  if(window.TIKORA?.auth?.getSession){
+    try{
+      const result=await window.TIKORA.auth.getSession();
+      const session=result?.data?.session;
+      if(session?.access_token){
+        accessToken=session.access_token;user=session.user??null;
+        if(session.refresh_token)writeRefreshToken(localStorage,session.refresh_token);
+        return true;
+      }
+    }catch{}
+  }
   const refreshToken=readRefreshToken(localStorage,sessionStorage);
   if(!refreshToken) return false;
   try{
@@ -144,10 +155,6 @@ async function bootstrap(){
   workspace=workspace&&workspaces.find(x=>x.id===workspace.id)?workspace:workspaces[0];
   renderShell();await renderView();
  }catch(err){notify(err.message,'error');renderLogin();}
-}
-function supabaseStorageKey(){
- const ref=new URL(config.supabaseUrl).hostname.split('.')[0];
- return `sb-${ref}-auth-token`;
 }
 async function adoptTikoraSession(){
  if(window.TIKORA?.auth?.getSession){
