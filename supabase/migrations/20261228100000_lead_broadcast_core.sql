@@ -204,6 +204,23 @@ from public.lead_broadcast_contacts c
 left join lateral(select cr.status,cr.expires_at from public.lead_broadcast_consent_records cr where cr.workspace_id=c.workspace_id and cr.contact_id=c.id and cr.channel='voice' order by cr.captured_at desc,cr.id desc limit 1) consent on true;
 grant select on public.lead_broadcast_contact_voice_eligibility to authenticated;
 
+
+-- Restrictive guards ensure another permissive Storage policy cannot widen access
+-- to this private bucket in the future.
+create policy lead_broadcast_media_restrict_select on storage.objects as restrictive
+  for select to authenticated
+  using (bucket_id='lead-broadcast-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
+create policy lead_broadcast_media_restrict_insert on storage.objects as restrictive
+  for insert to authenticated
+  with check (bucket_id='lead-broadcast-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
+create policy lead_broadcast_media_restrict_update on storage.objects as restrictive
+  for update to authenticated
+  using (bucket_id='lead-broadcast-media' and (storage.foldername(name))[1]=(select auth.uid())::text)
+  with check (bucket_id='lead-broadcast-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
+create policy lead_broadcast_media_restrict_delete on storage.objects as restrictive
+  for delete to authenticated
+  using (bucket_id='lead-broadcast-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
+
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('lead-broadcast-media','lead-broadcast-media',false,52428800,array['audio/mpeg','audio/wav','audio/x-wav','audio/mp4','audio/ogg','audio/webm'])
 on conflict(id) do nothing;
