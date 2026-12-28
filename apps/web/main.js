@@ -48,7 +48,11 @@ async function signOut(){
  try{
   if(window.TIKORA?.auth?.signOut) await window.TIKORA.auth.signOut();
   else if(accessToken) await fetch(`${config.supabaseUrl}/auth/v1/logout`,{method:'POST',headers:{apikey:config.publishableKey,Authorization:`Bearer ${accessToken}`}});
- }finally{sessionStorage.removeItem('tikora_lead_broadcast_refresh');accessToken=null;user=null;workspace=null;workspaces=[];renderLogin();}
+ }finally{
+  sessionStorage.removeItem('tikora_lead_broadcast_refresh');
+  try{localStorage.removeItem(supabaseStorageKey());}catch{}
+  accessToken=null;user=null;workspace=null;workspaces=[];renderLogin();
+ }
 }
 function renderWorkspaceChooser(){
  app.innerHTML=`<main class="center"><section class="setup-card"><div class="brand-mark">T</div><p class="eyebrow">YOUR WORKSPACE</p><h1>Create your Lead Broadcast workspace</h1><p class="muted">Lead records remain separate from TIKORA's personal address book and social contacts.</p><form id="workspace-form"><label>Workspace name<input name="name" maxlength="100" required placeholder="My Lead Operations"></label><button class="button primary wide">Create workspace</button></form><button id="logout" class="text-button">Sign out</button></section></main>`;
@@ -140,11 +144,31 @@ async function bootstrap(){
   renderShell();await renderView();
  }catch(err){notify(err.message,'error');renderLogin();}
 }
+function supabaseStorageKey(){
+ const ref=new URL(config.supabaseUrl).hostname.split('.')[0];
+ return `sb-${ref}-auth-token`;
+}
+async function adoptTikoraSession(){
+ if(window.TIKORA?.auth?.getAccessToken){
+  const token=await window.TIKORA.auth.getAccessToken();
+  if(token){accessToken=token;return true;}
+ }
+ try{
+  const saved=JSON.parse(localStorage.getItem(supabaseStorageKey())||'null');
+  const current=saved?.currentSession??saved;
+  if(current?.access_token){
+   accessToken=current.access_token;
+   user=current.user??null;
+   if(current.refresh_token)sessionStorage.setItem('tikora_lead_broadcast_refresh',current.refresh_token);
+   return true;
+  }
+ }catch{}
+ return false;
+}
 async function init(){
  const response=await fetch('/api/config');config=await response.json();
  if(!config.configured)return renderSetup();
- const bridged=window.TIKORA?.auth?.getAccessToken?await window.TIKORA.auth.getAccessToken():null;
- if(bridged){accessToken=bridged;await bootstrap();return;}
+ await adoptTikoraSession();
  await bootstrap();
 }
 init().catch(error=>{app.innerHTML=`<main class="center"><section class="setup-card"><h1>Service unavailable</h1><p class="muted">${escapeHtml(error.message)}</p></section></main>`;});
