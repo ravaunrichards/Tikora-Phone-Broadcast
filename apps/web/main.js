@@ -69,6 +69,13 @@ function renderLogin(){
  });
 }
 async function signOut(){
+ const parentOrigin='https://tikora-frontend-v2-tgs5.onrender.com';
+ if(window.parent!==window){
+  window.parent.postMessage({type:'TIKORA_LEAD_BROADCAST_SIGN_OUT'},parentOrigin);
+  clearRefreshToken(localStorage,sessionStorage);
+  accessToken=null;user=null;workspace=null;workspaces=[];renderLogin();
+  return;
+ }
  try{
   if(window.TIKORA?.auth?.signOut) await window.TIKORA.auth.signOut();
   else if(accessToken) await fetch(`${config.supabaseUrl}/auth/v1/logout`,{method:'POST',headers:{apikey:config.publishableKey,Authorization:`Bearer ${accessToken}`}});
@@ -205,6 +212,24 @@ function watchTikoraAuthChanges(){
     void restore();
   }
  });
+ const parentOrigin='https://tikora-frontend-v2-tgs5.onrender.com';
+ if(window.parent!==window){
+  window.addEventListener('message',event=>{
+   if(event.source!==window.parent||event.origin!==parentOrigin)return;
+   const message=event.data;
+   if(message?.type==='TIKORA_LEAD_BROADCAST_AUTH'){
+    const session=message.session;
+    if(!session?.access_token||!session?.refresh_token||!session?.user?.id)return;
+    accessToken=session.access_token;user=session.user;
+    writeRefreshToken(localStorage,session.refresh_token);
+    void bootstrap();
+   }else if(message?.type==='TIKORA_LEAD_BROADCAST_SIGNED_OUT'){
+    clearRefreshToken(localStorage,sessionStorage);
+    accessToken=null;user=null;workspace=null;workspaces=[];renderLogin();
+   }
+  });
+  window.parent.postMessage({type:'TIKORA_LEAD_BROADCAST_READY'},parentOrigin);
+ }
 }
 async function init(){
  const response=await fetch('/api/config');config=await response.json();
