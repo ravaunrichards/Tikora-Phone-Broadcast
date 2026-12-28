@@ -1,10 +1,10 @@
 *****************************************************
 *** Lead King Phone Broadcast Setup and Operation ***
 *****************************************************
-Technical Support.: Marshall Williams
-Phone.............: 208-906-8449
-Email.............: TechSupport@LeadKingSoftware.com
-Support Hours.....: 9am thru 3pm Mon thru Fri Mountain Time
+Technical Support.: 
+Phone.............: 
+Email.............: 
+Support Hours.....: 
 
 Index: 
    - Section 1. Setup
@@ -13,9 +13,7 @@ Index:
    - Section 4. Files Included With This Software
 
 Our Contact Information
-   - 208-906-8449 Sales Support
-   - Sales@LeadKingSoftware.com
-   - TechSupport@LeadKingSoftware.com
+
 
 ************************
 *** VOIP Information ***
