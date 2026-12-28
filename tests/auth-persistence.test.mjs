@@ -67,3 +67,13 @@ test('does not return incomplete or malformed stored sessions', () => {
   });
   assert.equal(readTikoraSession(local, 'project'), null);
 });
+
+test('skips a malformed account slot and falls back to a valid legacy session', () => {
+  const legacy = { access_token: 'legacy-access', refresh_token: 'legacy-refresh' };
+  const local = storage({
+    'tikora:active-account:v1': 'user-1',
+    'sb-project-auth-account-user-1': '{not-json',
+    'sb-project-auth-token': JSON.stringify(legacy),
+  });
+  assert.deepEqual(readTikoraSession(local, 'project'), legacy);
+});
