@@ -1,0 +1,31 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+private-config/
+credentials/
+local-settings/
+
+# Private lead and call data
+customer-data/
+lead-exports/
+call-recordings/
+voicemail-recordings/
+call-logs-private/
+
+# Generated/local output
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+.temp/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

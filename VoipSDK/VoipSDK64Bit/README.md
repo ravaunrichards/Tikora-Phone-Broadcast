@@ -1,3 +1,3 @@
-# VoIP SDK — 64-bit (x64)
+# VoIP SDK — 64-bit (x64) Compatibility Note
 
-No 64-bit DLL was supplied. Add only an authentic vendor-provided x64 build here. A 32-bit DLL cannot be converted to x64 by renaming it.
+No authentic x64 version was supplied or verified. Do not rename or convert the x86 DLL and claim it is 64-bit. Add a provider SDK here only when its x64 build is obtained under a licence that permits the intended use and redistribution.
