@@ -5,7 +5,9 @@ on:
       - implementation/**
       - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - implementation/**
 permissions:
   contents: read
 jobs:
