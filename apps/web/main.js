@@ -13,6 +13,17 @@ async function authRequest(path,body){
   return data;
 }
 async function refreshSession(){
+  if(window.TIKORA?.auth?.refreshSession){
+    try{
+      const result=await window.TIKORA.auth.refreshSession();
+      const session=result?.data?.session;
+      if(session?.access_token){
+        accessToken=session.access_token;user=session.user??null;
+        if(session.refresh_token)writeRefreshToken(localStorage,session.refresh_token);
+        return true;
+      }
+    }catch{}
+  }
   if(window.TIKORA?.auth?.getSession){
     try{
       const result=await window.TIKORA.auth.getSession();
