@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check apps/api/lib/auth.mjs && node --check apps/api/lib/import-parser.mjs && node --check apps/api/lib/validation.mjs && node --check apps/web/main.js",
+    "check": "node --check server.mjs && node --check apps/api/lib/auth.mjs && node --check apps/api/lib/import-parser.mjs && node --check apps/api/lib/validation.mjs && node --check apps/web/main.js && node --check apps/web/auth-session.mjs",
     "build": "npm run check"
   }
 }
