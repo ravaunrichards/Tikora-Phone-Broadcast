@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=26.0.0" },
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test",
     "check": "node --check server.mjs && node --check apps/api/lib/auth.mjs && node --check apps/api/lib/import-parser.mjs && node --check apps/api/lib/validation.mjs && node --check apps/web/main.js",
     "build": "npm run check"

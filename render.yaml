@@ -2,9 +2,9 @@ services:
   - type: web
     name: tikora-lead-broadcast
     runtime: node
-    plan: starter
-    region: oregon
-    buildCommand: npm ci && npm run build
+    plan: free # Preview only; upgrade only after recurring production hosting cost is approved.
+    region: virginia
+    buildCommand: npm ci && npm run check && npm test && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: false
