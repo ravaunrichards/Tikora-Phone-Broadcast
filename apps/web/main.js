@@ -1,3 +1,5 @@
+import { readRefreshToken, writeRefreshToken, clearRefreshToken, readTikoraSession } from './auth-session.mjs';
+
 const app=document.querySelector('#app');
 let config=null, accessToken=null, user=null, workspace=null, workspaces=[], activeView='overview', importText='';
 const $=selector=>document.querySelector(selector);
@@ -11,13 +13,13 @@ async function authRequest(path,body){
   return data;
 }
 async function refreshSession(){
-  const refreshToken=sessionStorage.getItem('tikora_lead_broadcast_refresh');
+  const refreshToken=readRefreshToken(localStorage,sessionStorage);
   if(!refreshToken) return false;
   try{
     const data=await authRequest('/token?grant_type=refresh_token',{refresh_token:refreshToken});
-    accessToken=data.access_token;user=data.user;sessionStorage.setItem('tikora_lead_broadcast_refresh',data.refresh_token);
+    accessToken=data.access_token;user=data.user;writeRefreshToken(localStorage,data.refresh_token);
     return true;
-  }catch{sessionStorage.removeItem('tikora_lead_broadcast_refresh');return false;}
+  }catch{clearRefreshToken(localStorage,sessionStorage);return false;}
 }
 async function api(path,options={},retry=true){
   const token=window.TIKORA?.auth?.getAccessToken ? await window.TIKORA.auth.getAccessToken() : accessToken;
@@ -40,7 +42,7 @@ function renderLogin(){
  $('#login-form').addEventListener('submit',async event=>{
   event.preventDefault();const form=new FormData(event.currentTarget),button=event.currentTarget.querySelector('button'),error=$('#login-error');
   button.disabled=true;button.textContent='Signing in…';error.textContent='';
-  try{const data=await authRequest('/token?grant_type=password',{email:form.get('email'),password:form.get('password')});accessToken=data.access_token;user=data.user;sessionStorage.setItem('tikora_lead_broadcast_refresh',data.refresh_token);await bootstrap();}
+  try{const data=await authRequest('/token?grant_type=password',{email:form.get('email'),password:form.get('password')});accessToken=data.access_token;user=data.user;writeRefreshToken(localStorage,data.refresh_token);await bootstrap();}
   catch(err){error.textContent=err.message;button.disabled=false;button.textContent='Sign in securely →';}
  });
 }
@@ -49,8 +51,7 @@ async function signOut(){
   if(window.TIKORA?.auth?.signOut) await window.TIKORA.auth.signOut();
   else if(accessToken) await fetch(`${config.supabaseUrl}/auth/v1/logout`,{method:'POST',headers:{apikey:config.publishableKey,Authorization:`Bearer ${accessToken}`}});
  }finally{
-  sessionStorage.removeItem('tikora_lead_broadcast_refresh');
-  try{localStorage.removeItem(supabaseStorageKey());}catch{}
+  clearRefreshToken(localStorage,sessionStorage);
   accessToken=null;user=null;workspace=null;workspaces=[];renderLogin();
  }
 }
@@ -149,25 +150,48 @@ function supabaseStorageKey(){
  return `sb-${ref}-auth-token`;
 }
 async function adoptTikoraSession(){
+ if(window.TIKORA?.auth?.getSession){
+  const result=await window.TIKORA.auth.getSession();
+  const session=result?.data?.session;
+  if(session?.access_token){
+   accessToken=session.access_token;user=session.user??null;
+   if(session.refresh_token)writeRefreshToken(localStorage,session.refresh_token);
+   return true;
+  }
+ }
  if(window.TIKORA?.auth?.getAccessToken){
   const token=await window.TIKORA.auth.getAccessToken();
   if(token){accessToken=token;return true;}
  }
- try{
-  const saved=JSON.parse(localStorage.getItem(supabaseStorageKey())||'null');
-  const current=saved?.currentSession??saved;
-  if(current?.access_token){
-   accessToken=current.access_token;
-   user=current.user??null;
-   if(current.refresh_token)sessionStorage.setItem('tikora_lead_broadcast_refresh',current.refresh_token);
-   return true;
-  }
- }catch{}
+ const projectRef=new URL(config.supabaseUrl).hostname.split('.')[0];
+ const current=readTikoraSession(localStorage,projectRef);
+ if(current?.access_token){
+  accessToken=current.access_token;user=current.user??null;
+  if(current.refresh_token)writeRefreshToken(localStorage,current.refresh_token);
+  return true;
+ }
  return false;
+}
+function watchTikoraAuthChanges(){
+ const restore=async()=>{
+  accessToken=null;user=null;
+  const adopted=await adoptTikoraSession();
+  if(adopted)await bootstrap();
+  else{clearRefreshToken(localStorage,sessionStorage);workspace=null;workspaces=[];renderLogin();}
+ };
+ window.addEventListener('tikora:account-changed',()=>{void restore();});
+ window.addEventListener('storage',event=>{
+  const projectRef=config?new URL(config.supabaseUrl).hostname.split('.')[0]:'';
+  if(event.key==='tikora:active-account:v1'||event.key==='tikora:managed-accounts:v1'||
+     event.key===`sb-${projectRef}-auth-token`||event.key?.startsWith(`sb-${projectRef}-auth-account-`)){
+    void restore();
+  }
+ });
 }
 async function init(){
  const response=await fetch('/api/config');config=await response.json();
  if(!config.configured)return renderSetup();
+ watchTikoraAuthChanges();
  await adoptTikoraSession();
  await bootstrap();
 }
