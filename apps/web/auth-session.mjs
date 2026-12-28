@@ -30,8 +30,9 @@ export function clearRefreshToken(...storages) {
 export function readTikoraSession(storage, projectRef) {
   if (!storage || !projectRef) return null;
   const keys = [];
+  let activeUserId = null;
   try {
-    const activeUserId = storage.getItem('tikora:active-account:v1');
+    activeUserId = storage.getItem('tikora:active-account:v1');
     if (activeUserId) keys.push(`sb-${projectRef}-auth-account-${activeUserId}`);
     const registry = JSON.parse(storage.getItem('tikora:managed-accounts:v1') || '[]');
     for (const account of Array.isArray(registry) ? registry : []) {
@@ -39,16 +40,16 @@ export function readTikoraSession(storage, projectRef) {
         keys.push(`sb-${projectRef}-auth-account-${account.userId}`);
       }
     }
-    keys.push(`sb-${projectRef}-auth-token`);
-    for (const key of keys) {
+  } catch { /* Fall back to the legacy key if the registry is unavailable. */ }
+  keys.push(`sb-${projectRef}-auth-token`);
+  for (const key of keys) {
+    try {
       const raw = storage.getItem(key);
       if (!raw) continue;
       const parsed = JSON.parse(raw);
       const session = parsed?.currentSession ?? parsed;
       if (session?.access_token && session?.refresh_token) return session;
-    }
-  } catch {
-    return null;
+    } catch { /* Ignore one invalid storage slot and check the next supported key. */ }
   }
   return null;
 }
