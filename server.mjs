@@ -64,6 +64,8 @@ function filtersForWorkspace(id,extra={}) {
   return new URLSearchParams({select:'*',workspace_id:`eq.${id}`,...extra});
 }
 async function apiRoute(req,res,url) {
+  if(req.method==='GET' && url.pathname==='/api')
+    return json(res,200,{service:'tikora-lead-broadcast',status:'ok',health:'/api/health',liveCallingEnabled:false});
   if(req.method==='GET' && url.pathname==='/api/health')
     return json(res,200,{service:'tikora-lead-broadcast',status:'ok',runtime:process.version,supabaseConfigured:supabaseConfigured(),liveCallingEnabled:false,timestamp:new Date().toISOString()});
   if(req.method==='GET' && url.pathname==='/api/config')
@@ -196,7 +198,7 @@ const server=createServer(async(req,res)=>{
   if(process.env.NODE_ENV==='production' && req.headers['x-forwarded-proto']==='https') res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
   const url=new URL(req.url??'/',`http://${req.headers.host??'localhost'}`);
   try{
-    if(url.pathname.startsWith('/api/')){
+    if(url.pathname==='/api' || url.pathname.startsWith('/api/')){
       try{
         const handled=await apiRoute(req,res,url);
         if(handled===false) return json(res,404,{error:'Not found.'});
