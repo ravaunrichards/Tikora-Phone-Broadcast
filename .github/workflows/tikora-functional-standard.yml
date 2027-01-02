@@ -2,7 +2,7 @@ name: TIKORA functionality standard
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'implementation/foundation-mvp']
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -20,7 +20,7 @@ jobs:
       - name: Validate policy and evidence ledger
         run: node scripts/check-tikora-functional-standard.mjs
       - name: Block mainline release until every workspace is verified
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/implementation/foundation-mvp')
         run: node scripts/check-tikora-functional-standard.mjs --release-gate
       - name: Block version release without verified workflow evidence
         if: startsWith(github.ref, 'refs/tags/')
