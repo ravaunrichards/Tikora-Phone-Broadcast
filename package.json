@@ -10,6 +10,10 @@
     "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test",
     "check": "node --check server.mjs && node --check apps/api/lib/auth.mjs && node --check apps/api/lib/import-parser.mjs && node --check apps/api/lib/validation.mjs && node --check apps/web/main.js && node --check apps/web/auth-session.mjs",
-    "build": "npm run check"
+    "build": "npm run check",
+    "check:tikora-standard": "node scripts/check-tikora-functional-standard.mjs",
+    "release:readiness": "node scripts/check-release-readiness.mjs",
+    "prebuild": "npm run check:tikora-standard",
+    "pretest": "npm run check:tikora-standard"
   }
 }
